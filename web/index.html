@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NearMiss Lab — Pedestrian Prediction &amp; Counterfactual Intervention</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>NearMiss Lab</h1>
+      <span class="flow-pill">Predict &rarr; Intervene &rarr; Simulate &rarr; Compare</span>
+    </div>
+    <div class="disclaimer" role="note">
+      Research &amp; education proof of concept on synthetic data &mdash; not a real safety system.
+    </div>
+  </header>
+
+  <div id="load-error" class="load-error hidden" role="alert"></div>
+
+  <main class="workspace">
+    <!-- LEFT COLUMN: Presets, Canvas Scene, Intervention Controls -->
+    <section class="left-col">
+      <div class="card presets-card">
+        <div class="preset-buttons" role="group" aria-label="Preset scenarios">
+          <button id="btn-case-a" class="preset-btn active" data-case="A" type="button">
+            <span class="preset-tag">Case A</span>
+            <span class="preset-name">Avoidable Conflict</span>
+          </button>
+          <button id="btn-case-b" class="preset-btn" data-case="B" type="button">
+            <span class="preset-tag">Case B</span>
+            <span class="preset-name">No Conflict</span>
+          </button>
+          <button id="btn-case-c" class="preset-btn ood-btn" data-case="C" type="button">
+            <span class="preset-tag">Case C &middot; OOD</span>
+            <span class="preset-name">AI Failure</span>
+          </button>
+        </div>
+        <p id="scenario-desc" class="scenario-desc"></p>
+      </div>
+
+      <div class="card canvas-card">
+        <div class="canvas-header">
+          <span class="canvas-title">Warehouse Orthogonal Crossing (100 &times; 60 units)</span>
+          <span id="sim-clock" class="sim-clock">t = 0.0 s (Prediction Snapshot)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="scene-canvas" width="900" height="540" aria-label="2D crossing simulation canvas"></canvas>
+        </div>
+        <div class="canvas-legend">
+          <span class="leg-item"><i class="swatch swatch-exp"></i>RF Expected</span>
+          <span class="leg-item"><i class="swatch swatch-cont"></i>Continue</span>
+          <span class="leg-item"><i class="swatch swatch-slow"></i>Slow</span>
+          <span class="leg-item"><i class="swatch swatch-turn"></i>Turn</span>
+          <span class="leg-item"><i class="swatch swatch-cv"></i>CV Baseline</span>
+          <span class="leg-item"><i class="swatch swatch-gt"></i>Actual Ground Truth</span>
+        </div>
+      </div>
+
+      <div class="card controls-card">
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="speed-slider"><strong>Intervene:</strong> Robot Speed (% of baseline)</label>
+            <span id="speed-readout" class="speed-readout">100% (8.0 u/s)</span>
+          </div>
+          <input id="speed-slider" type="range" min="0" max="150" step="5" value="100" />
+          <div class="slider-ticks">
+            <span>0% (Stop)</span>
+            <span>50%</span>
+            <span>100% (Base)</span>
+            <span>150%</span>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-predict" class="btn btn-secondary" type="button">Predict</button>
+          <button id="btn-simulate" class="btn btn-primary" type="button">Simulate</button>
+          <button id="btn-reset-speed" class="btn btn-ghost" type="button">Reset 100%</button>
+          <label class="toggle-cv">
+            <input id="toggle-cv" type="checkbox" checked />
+            <span>Show CV baseline</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Probabilities & Risk, Simulation Result, Compare Table -->
+    <aside class="right-col">
+      <!-- 1. Prediction & Risk -->
+      <section class="card panel-card">
+        <div class="panel-head">
+          <h2>AI Prediction &amp; Risk (2s Horizon)</h2>
+          <span id="risk-badge" class="badge badge-neutral">--</span>
+        </div>
+
+        <div id="ood-callout" class="ood-callout hidden">
+          <div class="ood-callout-title">OOD Stress Case (Separate from Headline Metrics)</div>
+          <div id="ood-callout-body" class="ood-callout-body"></div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">RF Pred Min Dist</span>
+            <span id="kpi-rf-dist" class="kpi-val">--</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Near-Miss (&lt;4u)</span>
+            <span id="kpi-rf-nm" class="kpi-val">--</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Weighted Risk</span>
+            <span id="kpi-weighted-risk" class="kpi-val">--</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">CV Baseline Dist</span>
+            <span id="kpi-cv-dist" class="kpi-val">--</span>
+          </div>
+        </div>
+
+        <div class="prob-section">
+          <div class="prob-title">Predicted Pedestrian Behavior Probabilities</div>
+          <div class="prob-row">
+            <span class="prob-label"><i class="dot dot-cont"></i>Continue</span>
+            <div class="prob-track"><div id="bar-continue" class="prob-fill fill-cont"></div></div>
+            <span id="val-continue" class="prob-pct">0%</span>
+          </div>
+          <div class="prob-row">
+            <span class="prob-label"><i class="dot dot-slow"></i>Slow / Yield</span>
+            <div class="prob-track"><div id="bar-slow" class="prob-fill fill-slow"></div></div>
+            <span id="val-slow" class="prob-pct">0%</span>
+          </div>
+          <div class="prob-row">
+            <span class="prob-label"><i class="dot dot-turn"></i>Turn Away</span>
+            <div class="prob-track"><div id="bar-turn" class="prob-fill fill-turn"></div></div>
+            <span id="val-turn" class="prob-pct">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Simulation Result -->
+      <section class="card panel-card">
+        <div class="panel-head">
+          <h2>Ground-Truth Simulation Result</h2>
+          <span id="sim-outcome-badge" class="badge badge-neutral">Not Run</span>
+        </div>
+
+        <div id="sim-empty" class="sim-empty">
+          Adjust robot speed above to preview counterfactual risk, then click <strong>Simulate</strong> to verify against the closed-loop ground-truth pedestrian policy.
+        </div>
+
+        <div id="sim-results" class="sim-results hidden">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span class="kpi-label">Actual Min Dist</span>
+              <span id="sim-actual-dist" class="kpi-val">--</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Actual Behavior</span>
+              <span id="sim-actual-beh" class="kpi-val">--</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">RF 2s Pos Error</span>
+              <span id="sim-rf-err" class="kpi-val">--</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">CV 2s Pos Error</span>
+              <span id="sim-cv-err" class="kpi-val">--</span>
+            </div>
+          </div>
+          <div id="sim-verdict" class="sim-verdict"></div>
+        </div>
+      </section>
+
+      <!-- 3. Compare Panel -->
+      <section class="card panel-card">
+        <div class="panel-head">
+          <h2>Compare: Held-Out Benchmark</h2>
+          <span id="dataset-badge" class="subtle-pill">RF vs CV</span>
+        </div>
+
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Metric (Held-Out Test)</th>
+              <th>RF Model</th>
+              <th>CV Baseline</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>2s Position RMSE</td>
+              <td id="cmp-rf-rmse" class="num">--</td>
+              <td id="cmp-cv-rmse" class="num">--</td>
+            </tr>
+            <tr>
+              <td>Near-Miss Recall (&lt;4u)</td>
+              <td id="cmp-rf-recall" class="num">--</td>
+              <td id="cmp-cv-recall" class="num">--</td>
+            </tr>
+            <tr>
+              <td>False-Alarm Rate</td>
+              <td id="cmp-rf-far" class="num">--</td>
+              <td id="cmp-cv-far" class="num">--</td>
+            </tr>
+            <tr>
+              <td>Behavior Accuracy</td>
+              <td id="cmp-rf-acc" class="num">--</td>
+              <td id="cmp-cv-acc" class="num">--</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div id="this-run-compare" class="this-run-compare">
+          This run: click <strong>Simulate</strong> to compare predicted vs actual distance.
+        </div>
+        <div id="metrics-footnote" class="metrics-footnote"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="forest.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
