@@ -2,6 +2,9 @@
 
 **Predict → Intervene → Simulate → Compare**
 
+- **Live demo:** https://yamatro.github.io/nearmiss-lab/
+- **Demo video (1 min):** https://youtu.be/8MRI-wtfOgM
+
 > **Notice:** NearMiss Lab is a research and education proof of concept built on a **controlled synthetic benchmark** for verifying counterfactual intervention (how a pedestrian re-reacts when robot speed changes). It is **not** a substitute for real-world data and **not** a real safety system.
 
 ## Overview
@@ -27,7 +30,11 @@ No build step, no npm packages, no external APIs, and no backend server are requ
 
 ## How to Retrain & Verify Parity
 
-Training uses the project virtual environment (`.venv`) with `scikit-learn` and `numpy`.
+Training uses `scikit-learn` and `numpy`. Install them first if needed:
+
+```bash
+pip install scikit-learn numpy
+```
 
 1. **Retrain and regenerate `web/model.json`, `web/metrics.json`, and `web/test_vectors.json`:**
    ```bash
