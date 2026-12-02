@@ -1,0 +1,125 @@
+{
+  "dataset": {
+    "train_scenarios": 1600,
+    "test_scenarios": 400,
+    "train_class_counts": {
+      "continue": 694,
+      "slow": 655,
+      "turn": 251
+    },
+    "test_class_counts": {
+      "continue": 165,
+      "slow": 176,
+      "turn": 59
+    },
+    "test_ood_sudden_turn_count": 24,
+    "test_actual_near_miss_count": 74,
+    "speed_factor_range": [
+      0.0,
+      1.5
+    ],
+    "primary_speed_factor_range": [
+      0.2,
+      1.5
+    ]
+  },
+  "model": {
+    "type": "RandomForestClassifier",
+    "params": {
+      "n_estimators": 30,
+      "max_depth": 7,
+      "min_samples_leaf": 5,
+      "random_state": 42
+    },
+    "model_json_bytes": 102360,
+    "feature_count": 11
+  },
+  "rf": {
+    "classification_accuracy": 0.8675,
+    "in_distribution_accuracy": 0.9202127659574468,
+    "rmse_2s": 1.600704300329628,
+    "near_miss_recall": 0.9459459459459459,
+    "near_miss_false_alarm_rate": 0.024539877300613498,
+    "near_miss_precision": 0.8974358974358975,
+    "near_miss_confusion": {
+      "tp": 70,
+      "fn": 4,
+      "fp": 8,
+      "tn": 318
+    }
+  },
+  "cv": {
+    "classification_accuracy": 0.4125,
+    "rmse_2s": 2.842494078591246,
+    "near_miss_recall": 0.9864864864864865,
+    "near_miss_false_alarm_rate": 0.15644171779141106,
+    "near_miss_precision": 0.5887096774193549,
+    "near_miss_confusion": {
+      "tp": 73,
+      "fn": 1,
+      "fp": 51,
+      "tn": 275
+    }
+  },
+  "case_c_heldout": {
+    "scenario_id": 1875,
+    "frames": [
+      {
+        "ped_x": 47.07441809995204,
+        "ped_y": 19.48502368186287,
+        "ped_vx": 0.9429362704879513,
+        "ped_vy": 3.59646832660423,
+        "robot_x": 22.7562715344062,
+        "robot_y": 30.0,
+        "robot_speed": 5.303497241116685
+      },
+      {
+        "ped_x": 47.167288867994756,
+        "ped_y": 19.845805964376716,
+        "ped_vx": 0.9287076804271778,
+        "ped_vy": 3.607822825138465,
+        "robot_x": 23.28662125851787,
+        "robot_y": 30.0,
+        "robot_speed": 5.303497241116685
+      },
+      {
+        "ped_x": 47.26257395365242,
+        "ped_y": 20.20652877125923,
+        "ped_vx": 0.9528508565766576,
+        "ped_vy": 3.6072280688251506,
+        "robot_x": 23.816970982629538,
+        "robot_y": 30.0,
+        "robot_speed": 5.303497241116685
+      },
+      {
+        "ped_x": 47.35485798273717,
+        "ped_y": 20.5643948783311,
+        "ped_vx": 0.9228402908475408,
+        "ped_vy": 3.5786610707187267,
+        "robot_x": 24.347320706741208,
+        "robot_y": 30.0,
+        "robot_speed": 5.303497241116685
+      }
+    ],
+    "robot_base_speed": 5.303497241116685,
+    "true_label": "turn",
+    "rf_predicted_label": "continue",
+    "rf_probs": [
+      0.8941609297590509,
+      0.04159422171614977,
+      0.06424484852479923
+    ],
+    "ood_onset_step": 3,
+    "ood_sharp_turn_rate": -1.0308975005187904,
+    "actual_min_dist": 19.125286257524632,
+    "actual_end": [
+      52.89228801213427,
+      23.366320370424518
+    ],
+    "rf_expected_end": [
+      49.42297598609014,
+      27.359308249434406
+    ],
+    "diagnosis": "No kinematic precursor before t=0 -> unpredictable from motion history alone."
+  }
+}
