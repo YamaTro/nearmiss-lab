@@ -3,7 +3,7 @@
 **Predict → Intervene → Simulate → Compare**
 
 - **Live demo:** https://yamatro.github.io/nearmiss-lab/
-- **Demo video (1 min):** https://youtu.be/8MRI-wtfOgM
+- **Demo video (1 min):** https://youtu.be/YvExkrLx7y0
 
 > **Notice:** NearMiss Lab is a research and education proof of concept built on a **controlled synthetic benchmark** for verifying counterfactual intervention (how a pedestrian re-reacts when robot speed changes). It is **not** a substitute for real-world data and **not** a real safety system.
 
